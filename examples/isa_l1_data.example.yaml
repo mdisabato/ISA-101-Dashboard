@@ -69,8 +69,6 @@ isa_l1_data:
         flags:                           # [entity, label, priority]: alarms when "on"
           - [binary_sensor.nas_throttled, Throttled, 3]
         net:
-          rx: sensor.nas_network_download
-          rx_low: 2                      # Mbit/s: alarms below this (e.g. camera streams stopped)
           links:                         # [entity, port label, priority]
             - [binary_sensor.switch_port_1_link, P1, 3]
 

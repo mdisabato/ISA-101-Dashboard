@@ -67,7 +67,7 @@ Requires SSH to the Home Assistant host (for example the Advanced SSH & Web Term
 
 ### What the generator does
 - One trigger per monitored point, firing only on the move from normal to abnormal, so a point already in alarm isn't recorded twice.
-- Host services wait 1 minute (`SERVICE_DELAY_MIN`) and camera ingest 2 minutes (`INGEST_DELAY_MIN`), so a planned stop of a few seconds, such as a nightly backup, doesn't latch. Metrics use their own `on_delay`.
+- Host services wait 1 minute (`SERVICE_DELAY_MIN`), so a planned stop of a few seconds, such as a nightly backup, doesn't latch. Metrics use their own `on_delay`.
 - Rule types: plain state, `above`, `below`, `has`/`lacks` (status words such as a UPS's `OL`), and `resolves` (a DNS lookup that goes unavailable). `stale_min` and `same_as` are not state changes and aren't latched.
 - Points with an `off_window` (a device that is off on a schedule) are skipped.
 - Acknowledge by firing the event `isa_alarm_ack` with `key` set to a point id, or `all`.

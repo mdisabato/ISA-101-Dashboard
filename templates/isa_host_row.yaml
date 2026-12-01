@@ -112,28 +112,14 @@ isa_host_row:
           return {...m, v, lvl};
         });
 
-        const TO_MBIT = {'Kbps':0.001,'kbit/s':0.001,'kB/s':0.008,'MB/s':8,'Mbit/s':1};
-        const fmt = v => v < 0.1 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0);
-        const HIGH = 800;
         const net = c.net || {};
-        let rx = null;
-        if (net.rx_low) {
-          const s = states[net.rx];
-          const f = s && !hbad(s.state) ? TO_MBIT[s.attributes.unit_of_measurement] : undefined;
-          const v = f === undefined ? null : parseFloat(s.state) * f;
-          let lvl = 0;
-          if (v === null) add(1, 'RX rate: no data', net.rx);
-          else if (v < net.rx_low) { lvl = 2; add(2, `RX ${fmt(v)} Mbit/s, below ${net.rx_low}: camera streams?`, net.rx); }
-          else if (v >= HIGH) { lvl = 1; add(1, `RX ${fmt(v)} Mbit/s, near link limit`, net.rx); }
-          rx = {v, lvl, low: net.rx_low, HIGH, fmt};
-        }
         const links = net.links || [];
         links.forEach(([id, port, lvl]) => {
           const s = hst(id);
           if (hbad(s)) add(1, `Link ${port}: no data`, id);
           else if (s !== 'on') add(lvl, `Switch link down: ${port}`, id);
         });
-        return {msgs, modes, ok, svcN: svc.length, stale, mets, rx, ports: links.map(([, p]) => p).join(', ')};
+        return {msgs, modes, ok, svcN: svc.length, stale, mets, ports: links.map(([, p]) => p).join(', ')};
       };
       const c = variables.cfg || (variables.hosts || []).find(h => h.name === variables.host);
       if (!c) return `<div style="padding:10px 12px;color:#cc0000">Unknown host: ${variables.host}</div>`;
@@ -151,16 +137,6 @@ isa_host_row:
         return `<div style="flex:1 1 80px;min-width:80px"><div style="font-size:11px;color:#666">${m.label}</div><div style="font-size:15px;font-weight:${lvl ? 700 : 400};color:${color}">${m.ids && m.ids.length > 1 ? 'max ' : ''}${v.toFixed(m.ids ? 1 : 0)}${m.note ? `<span style="font-size:11px;font-weight:400;color:#666"> · ${m.note}</span>` : ''}</div><div style="position:relative;height:8px;margin-top:5px;background:#d4d4d4;border:1px solid #999"><div style="position:absolute;top:0;bottom:0;left:0;width:${pct(m.warn, m)}%;background:#b8b8b8"></div><div style="position:absolute;top:0;bottom:0;left:${pct(m.alarm, m)}%;width:1px;background:#666"></div><div style="position:absolute;top:-3px;bottom:-3px;width:3px;left:calc(${pct(v, m)}% - 1px);background:${color}"></div></div></div>`;
       }).join('');
 
-      const logp = v => Math.max(0, Math.min(100, (Math.log10(Math.max(v, 0.01)) + 2) / 5 * 100));
-      const netRow = (dir, r) => {
-        if (r.v === null) return `<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#666"><span style="width:18px">${dir}</span><span>--</span></div>`;
-        const color = stale ? '#666666' : r.lvl ? COL[r.lvl] : '#1a1a1a';
-        const from = r.low ? logp(r.low) : 0;
-        const ticks = [1, 10, 100].map(t => `<div style="position:absolute;top:0;bottom:0;left:${logp(t)}%;width:1px;background:#999"></div>`).join('');
-        return `<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span style="font-size:11px;color:#666;width:18px">${dir}</span><span style="font-size:13px;font-weight:${r.lvl ? 700 : 400};color:${color};width:38px;text-align:right">${r.fmt(r.v)}</span><div style="flex:1;position:relative;height:6px;background:#d4d4d4;border:1px solid #999"><div style="position:absolute;top:0;bottom:0;left:${from}%;width:${logp(r.HIGH) - from}%;background:#b8b8b8"></div>${ticks}<div style="position:absolute;top:-3px;bottom:-3px;width:3px;left:calc(${logp(r.v)}% - 1px);background:${color}"></div></div></div>`;
-      };
-      const netCol = h.rx ? `<div style="flex:1.6 1 150px;min-width:150px"><div style="font-size:11px;color:#666">Camera ingest, Mbit/s</div>${netRow('RX', h.rx)}</div>` : '';
-
       const msgs = h.msgs.slice();
       const top = msgs.reduce((x, m) => Math.max(x, m.l), 0);
       const lines = msgs.sort((x, y) => y.l - x.l).map(m => `<div style="font-size:13px;font-weight:600;color:${COL[m.l]};margin-top:3px">${ICON[m.l]} ${m.t}</div>`).join('');
@@ -168,6 +144,6 @@ isa_host_row:
       const extra = (c.extra || []).map(([id, u]) => `${bad(st(id)) ? '--' : st(id)}${u}`).join(' · ');
       const svcLine = h.svcN ? `${h.ok} of ${h.svcN} services as expected` : '';
       const ports = h.ports;
-      return `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border-left:6px solid ${top ? COL[top] : '#999999'}"><div style="flex:2 1 210px;min-width:0"><div style="font-size:15px;font-weight:600;color:#1a1a1a">${c.name}</div><div style="font-size:12px;color:#666">${c.role}${extra ? ' · ' + extra : ''}${ports ? ' · port ' + ports : ''}</div><div style="font-size:12px;color:#666">${svcLine}</div>${lines}${modeLine}</div><div style="flex:5 1 420px;display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0">${bars}${netCol}</div></div>`;
+      return `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border-left:6px solid ${top ? COL[top] : '#999999'}"><div style="flex:2 1 210px;min-width:0"><div style="font-size:15px;font-weight:600;color:#1a1a1a">${c.name}</div><div style="font-size:12px;color:#666">${c.role}${extra ? ' · ' + extra : ''}${ports ? ' · port ' + ports : ''}</div><div style="font-size:12px;color:#666">${svcLine}</div>${lines}${modeLine}</div><div style="flex:5 1 420px;display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0">${bars}</div></div>`;
       ]]]
   extra_styles: "@keyframes isaflash { 50% { opacity: 0.15; } }"

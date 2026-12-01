@@ -9,7 +9,6 @@ import json
 V = json.load(open('live.json'))['config']['button_card_templates']['isa_l1_data']['variables']
 NA = ['unavailable', 'unknown']
 SERVICE_DELAY_MIN = 1  # host services: a planned stop of a few seconds (e.g. a backup) does not latch
-INGEST_DELAY_MIN = 2   # camera ingest dips while a camera server restarts
 trig, seen = [], set()
 
 
@@ -97,9 +96,6 @@ for c in V['hosts']:
         above(c['load'], round((c.get('load_warn') or 100) / 100 * cores, 3), g, 2, f'Load (15 min, {cores} cores)')
     if c.get('swap'):
         above(c['swap'], 75, g, 2, 'Swap %')
-    net = c.get('net') or {}
-    if net.get('rx_low'):
-        below(net['rx'], net['rx_low'] * 1000, g, 2, 'Camera ingest (kbit/s)', INGEST_DELAY_MIN)  # agents report Kbps
 
 for m in V.get('metrics') or []:
     if m.get('since'):
