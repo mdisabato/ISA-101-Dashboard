@@ -102,6 +102,14 @@ for c in V['hosts']:
         below(net['rx'], net['rx_low'] * 1000, g, 2, 'Camera ingest (kbit/s)', INGEST_DELAY_MIN)  # agents report Kbps
 
 for m in V.get('metrics') or []:
+    if m.get('since'):
+        # Age metric: hours since a timestamp in the state (since: true) or in the named attribute.
+        # A template trigger fires on false -> true and re-evaluates every minute through now().
+        if 'hi_warn' in m:
+            src = f"states('{m['id']}')" if m['since'] is True else f"state_attr('{m['id']}', '{m['since']}')"
+            add(f"{m['id']}#age:{m['since']}", m.get('group', 'Power'), 2, m['label'], {'trigger': 'template', 'value_template':
+                f"{{% set t = as_timestamp({src}, none) %}}{{{{ t is not none and (as_timestamp(now()) - t) / 3600 > {m['hi_warn']} }}}}"})
+        continue
     sc = m.get('scale') or 1
     if 'lo_warn' in m:
         below(m['id'], round(m['lo_warn'] / sc + 0.5, 1), m.get('group', 'Power'), 2, m['label'], m.get('on_delay'))
