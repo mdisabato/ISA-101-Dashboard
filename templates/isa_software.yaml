@@ -52,7 +52,7 @@ isa_software:
       (sw.items || []).forEach(([id, ok, name]) => { const s = st(id);
         if (bad(s)) { probs.push({l: 2, t: `${name}: no data`}); return; }
         if ([].concat(ok).includes(s)) return;
-        const a = states[id].attributes || {};
+        const a = states[id].attributes || {}; if (Array.isArray(a.available_updates) && a.available_updates.length) { a.available_updates.forEach(u => add(u.friendly_name || u.title || name, u.installed_version, u.latest_version, false, states[id].last_changed)); return; }
         if (a.latest_version !== undefined) add(name, a.installed_version, a.latest_version, false, states[id].last_changed);
         else add(`${name}: ${s}`, '', '', false, states[id].last_changed); });
       (sw.extra || []).forEach(([id, want, label, lvl]) => { const s = st(id); let ok;
