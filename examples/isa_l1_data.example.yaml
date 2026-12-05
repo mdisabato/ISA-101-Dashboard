@@ -25,6 +25,9 @@ isa_l1_data:
     #                             own message and priority for one abnormal state, e.g. a USB drive's
     #                             {usbbackup: in use for backup} at priority 1. Read only by isa_group, so
     #                             use it in a card's own group items, not in these alarm rules
+    #     detail_attr: attribute  when the item is abnormal, its message ends with this attribute's
+    #                             value (a list is joined with commas), e.g. a roll-up sensor's list of
+    #                             low-battery devices with state_text {replace: low in}. isa_group only
     #   entity_id null = "not instrumented": a placeholder that shows as an ADVISORY
     l1:
       power:
